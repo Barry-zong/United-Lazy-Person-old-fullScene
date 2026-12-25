@@ -32,6 +32,13 @@ namespace GTGrass
 
         private void Start()
         {
+            // No player assigned: nothing to push the grass, and Update would throw every frame
+            if (System.Array.Exists(m_players, p => p.m_transform == null))
+            {
+                enabled = false;
+                return;
+            }
+
             InitData();
             InitShader();
         }
