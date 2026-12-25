@@ -4,7 +4,7 @@ Shader "LazyPeople/ExhibitionDome"
     Properties
     {
         _Speed ("Colour cycle speed", Float) = 0.03
-        _Saturation ("Saturation", Range(0,1)) = 0.42
+        _Saturation ("Saturation", Range(0,1)) = 0.6
         _Flow ("Flow speed", Float) = 0.25
     }
     SubShader
@@ -35,8 +35,9 @@ Shader "LazyPeople/ExhibitionDome"
                 float3 d = normalize(i.d); float t = _Time.y * _Flow;
                 float w = sin(d.x * 3 + t + sin(d.y * 4 - t * 0.7)) + sin(d.z * 3.4 - t * 0.8 + sin(d.x * 2.6 + t * 0.5));
                 half3 c = lerp(half3(1,1,1), Hue(_Time.y * _Speed + w * 0.11 + d.y * 0.12), _Saturation);
+                c = pow(c, 0.75); // 提亮，避免中间色发灰
                 half ribbon = pow(saturate(1 - abs(sin(w * 1.6 + d.y * 3 + t * 0.6))), 5); // 流光
-                c = saturate(c * (0.80 + 0.12 * d.y) + ribbon * 0.16);
+                c = saturate(c * (0.93 + 0.07 * d.y) + ribbon * 0.22);
                 return half4(c, 1);
             }
             ENDHLSL

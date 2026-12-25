@@ -160,13 +160,14 @@ public class ExhibitionFlow : MonoBehaviour
 
         Transform dome = Primitive(PrimitiveType.Sphere, room, domeMaterial).transform;
         dome.localScale = Vector3.one * 7f;
-        Transform floor = Primitive(PrimitiveType.Cylinder, room, Unlit(new Color(1f, 1f, 1f, 1f), 0f)).transform;
+        Transform floor = Shape("Floor", room, DrumMesh(), Unlit(new Color(1f, 1f, 1f, 0.6f), 0f));
         floor.localScale = new Vector3(3f, 0.005f, 3f);
 
         Material white = Unlit(Color.white, 1f);
         Material accent = Unlit(new Color(0.42f, 0.70f, 0.93f), 1f);
-        Part("Pillar", PrimitiveType.Cylinder, white);
-        Part("PillarTop", PrimitiveType.Cylinder, accent);
+        Mesh drum = DrumMesh();
+        Shape("Pillar", room, drum, white);
+        Shape("PillarTop", room, drum, accent);
 
         startWatch = new GameObject("StartWatch").transform;
         startWatch.SetParent(room, false);
@@ -182,9 +183,8 @@ public class ExhibitionFlow : MonoBehaviour
             q.localPosition = new Vector3(0f, 0.62f, 0f);
             q.localScale = new Vector3(0.45f * logo.width / logo.height, 0.45f, 1f);
         }
-        Transform back = Primitive(PrimitiveType.Quad, panel, Unlit(new Color(1f, 1f, 1f, 0.92f), 0f)).transform;
+        Transform back = Shape("Back", panel, RoundedMesh(1f, 0.78f, 0.06f), Unlit(new Color(1f, 1f, 1f, 0.92f), 0f));
         back.localPosition = new Vector3(0f, 0f, 0.01f);
-        back.localScale = new Vector3(1f, 0.78f, 1f);
         bool hasVideo = tutorialVideo != null;
         if (hasVideo) BuildVideo(panel);
         Color ink = new Color(0.10f, 0.30f, 0.48f);
@@ -215,10 +215,7 @@ public class ExhibitionFlow : MonoBehaviour
     private void BuildWatch(Transform parent)
     {
         Color blue = new Color(0.16f, 0.45f, 0.86f);
-        Transform band = new GameObject("Band").transform;
-        band.SetParent(parent, false);
-        band.gameObject.AddComponent<MeshFilter>().sharedMesh = BandMesh(0.033f, 0.012f);
-        band.gameObject.AddComponent<MeshRenderer>().material = Unlit(new Color(0.35f, 0.72f, 0.95f), 1f);
+        Transform band = Shape("Band", parent, BandMesh(0.033f, 0.012f), Unlit(new Color(0.35f, 0.72f, 0.95f), 1f));
         band.localPosition = new Vector3(0f, -0.033f, 0f);
         Transform face = Primitive(PrimitiveType.Cube, parent, Unlit(blue, 1f)).transform;
         face.localScale = new Vector3(0.05f, 0.010f, 0.05f);
@@ -526,9 +523,61 @@ public class ExhibitionFlow : MonoBehaviour
         foreach (Collider c in watch.GetComponents<Collider>()) c.enabled = visible;
     }
 
-    private void Part(string partName, PrimitiveType type, Material material)
+    private static Transform Shape(string shapeName, Transform parent, Mesh mesh, Material material)
     {
-        Primitive(type, room, material).name = partName;
+        GameObject go = new GameObject(shapeName, typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(parent, false);
+        go.GetComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = material;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        return go.transform;
+    }
+
+    // 和自带圆柱同尺寸（直径 1、高 2），但边更圆滑；没有底面
+    private static Mesh DrumMesh()
+    {
+        const int n = 64;
+        var v = new Vector3[n * 3 + 1];
+        var normals = new Vector3[v.Length];
+        var t = new int[n * 9];
+        v[n * 3] = Vector3.up;
+        normals[n * 3] = Vector3.up;
+        for (int i = 0, k = 0; i < n; i++)
+        {
+            float a = i * Mathf.PI * 2f / n;
+            Vector3 r = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * 0.5f;
+            v[i] = r + Vector3.up; normals[i] = Vector3.up;
+            v[n + i] = r + Vector3.up; normals[n + i] = r.normalized;
+            v[n * 2 + i] = r - Vector3.up; normals[n * 2 + i] = r.normalized;
+            int j = (i + 1) % n;
+            t[k++] = n * 3; t[k++] = i; t[k++] = j;
+            t[k++] = n + i; t[k++] = n * 2 + i; t[k++] = n + j;
+            t[k++] = n + j; t[k++] = n * 2 + i; t[k++] = n * 2 + j;
+        }
+        var mesh = new Mesh { name = "Drum", vertices = v, normals = normals, triangles = t };
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private static Mesh RoundedMesh(float width, float height, float radius)
+    {
+        const int n = 32; // 四个角共用的分段数
+        var v = new Vector3[n + 5];
+        var t = new int[(n + 4) * 3];
+        for (int i = 0; i < n + 4; i++)
+        {
+            int corner = i / (n / 4 + 1);
+            float a = (corner + (i % (n / 4 + 1)) / (n / 4f)) * Mathf.PI * 0.5f;
+            float cx = corner == 0 || corner == 3 ? 1f : -1f, cy = corner < 2 ? 1f : -1f;
+            v[i] = new Vector3(cx * (width * 0.5f - radius) + Mathf.Cos(a) * radius, cy * (height * 0.5f - radius) + Mathf.Sin(a) * radius, 0f);
+            t[i * 3] = n + 4; t[i * 3 + 1] = (i + 1) % (n + 4); t[i * 3 + 2] = i;
+        }
+        var mesh = new Mesh { name = "Rounded", vertices = v, triangles = t };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     private void Set(string partName, Vector3 position, Vector3 scale)
