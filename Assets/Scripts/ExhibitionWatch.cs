@@ -1,0 +1,73 @@
+using TMPro;
+using UnityEngine;
+
+// 立体手表：表身加屏幕，屏幕上实时显示剩余时间和分数。
+// 朝向约定：表面朝 +Y，文字朝 +Z；原点在表带圆环的中心。
+public class ExhibitionWatch : MonoBehaviour
+{
+    private const float ScreenHeight = 0.0293f;           // 屏幕离表带中心的高度（米）
+    private const float Pixel = 0.0185f / 512f;           // 屏幕贴图一个像素对应的长度
+    private const float TextUnit = 0.01f;
+
+    private TextMeshPro time, score;
+    private int shownSeconds = -1, shownScore = -1;
+
+    public static ExhibitionWatch Create(Transform parent, GameObject model, Material body, Material screen, TMP_FontAsset font)
+    {
+        Transform root = new GameObject("Watch3D").transform;
+        root.SetParent(parent, false);
+        GameObject shape = Instantiate(model, root);
+        shape.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * shape.transform.localRotation;
+        foreach (MeshRenderer r in shape.GetComponentsInChildren<MeshRenderer>())
+        {
+            r.sharedMaterials = new[] { body, screen };
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+        ExhibitionWatch w = root.gameObject.AddComponent<ExhibitionWatch>();
+        w.time = w.Digits("Time", font, new Vector2(0f, -24f), 240f, Color.white, TextAlignmentOptions.Center);
+        w.score = w.Digits("Score", font, new Vector2(102f, -232f), 120f, new Color(1f, 0.9f, 0.35f), TextAlignmentOptions.Left);
+        w.Refresh();
+        return w;
+    }
+
+    // 位置和字号都按屏幕贴图的像素来写
+    private TextMeshPro Digits(string label, TMP_FontAsset font, Vector2 pixel, float size, Color color, TextAlignmentOptions align)
+    {
+        TextMeshPro t = new GameObject(label).AddComponent<TextMeshPro>();
+        t.transform.SetParent(transform, false);
+        t.transform.localPosition = new Vector3(pixel.x * Pixel, ScreenHeight, pixel.y * Pixel);
+        t.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        t.transform.localScale = Vector3.one * TextUnit;
+        t.rectTransform.pivot = new Vector2(align == TextAlignmentOptions.Left ? 0f : 0.5f, 0.5f);
+        t.rectTransform.sizeDelta = new Vector2(4f, 1.5f);
+        t.font = font;
+        t.fontSize = size * Pixel / TextUnit * 10f; // TextMeshPro 的 10 号字高 1 个单位
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.color = color;
+        t.alignment = align;
+        return t;
+    }
+
+    void Update()
+    {
+        Refresh();
+    }
+
+    // 数字变了才改文字，避免每帧重建
+    private void Refresh()
+    {
+        int seconds = CountdownTimer.Instance != null ? Mathf.Max(0, Mathf.CeilToInt(CountdownTimer.Instance.GetRemainingTime())) : 180;
+        if (seconds != shownSeconds)
+        {
+            shownSeconds = seconds;
+            time.text = $"{seconds / 60}:{seconds % 60:00}";
+        }
+        int points = ScoreSystem.Instance != null ? ScoreSystem.Instance.GetCurrentScore() : 0;
+        if (points != shownScore)
+        {
+            shownScore = points;
+            score.text = points.ToString();
+        }
+    }
+}

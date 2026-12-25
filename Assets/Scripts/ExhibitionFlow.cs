@@ -10,6 +10,7 @@ public class ExhibitionFlow : MonoBehaviour
 {
     private const float StartRoomHeight = 200f; // 开始房间离真实房间的高度，互不可见
     private const float GrabRadius = 0.11f;     // 手指离手表多近算碰到（米）
+    private const float WornSize = 0.85f;       // 戴在手上时的大小，柱子上的更大
     private const float TouchToGrab = 0.5f;     // 小孩捏不紧时，碰住这么久也算抓起
 
     [Header("工作人员按键：短按回到开始房间，长按跳过教程直接开始")]
@@ -21,6 +22,10 @@ public class ExhibitionFlow : MonoBehaviour
     [SerializeField] private Material unlitMaterial;
     [SerializeField] private Material tintMaterial;
     [SerializeField] private Texture2D logo;
+    [SerializeField] private GameObject watchModel; // 立体手表；留空时用原来的平面手表
+    [SerializeField] private Material watchBody;
+    [SerializeField] private Material watchScreen;
+    [SerializeField] private TMP_FontAsset watchFont;
     [SerializeField] private VideoClip tutorialVideo; // 可留空，留空时只显示文字
     [SerializeField] private AudioClip welcomeVoice;
     [SerializeField] private AudioClip confirmSound;
@@ -52,6 +57,7 @@ public class ExhibitionFlow : MonoBehaviour
     private bool reminderWasActive;
 
     // 开始房间
+    private Transform wornWatch; // 手腕上的立体手表，没有时为空
     private Transform room, startWatch;
     private Vector3 watchHome;
     private RenderTexture videoTarget;
@@ -118,6 +124,7 @@ public class ExhibitionFlow : MonoBehaviour
         watch = ending.transform;
         ending.restartDelay = float.PositiveInfinity; // 结束后停住，只有工作人员按键才重开
         leftWrist = watch.parent;
+        BuildWornWatch();
         WristUI wristUI = FindFirstObjectByType<WristUI>(FindObjectsInactive.Include);
         wristPanel = wristUI != null ? wristUI.transform : null;
         GameObject rightTap = GameObject.FindWithTag("RightHand");
@@ -213,9 +220,24 @@ public class ExhibitionFlow : MonoBehaviour
         needsPlacing = false;
     }
 
-    // 直接复制手腕上那块表的表盘，保证柱子上和手上看到的是同一块
+    // 挂在原手表旁边：原手表的物体被压扁过，挂在它下面会变形
+    private void BuildWornWatch()
+    {
+        wornWatch = null;
+        if (watchModel == null) return;
+        wornWatch = ExhibitionWatch.Create(leftWrist, watchModel, watchBody, watchScreen, watchFont).transform;
+        wornWatch.localRotation = watch.localRotation * Quaternion.Euler(0f, -90f, 0f); // 文字朝向和原手表一致
+        wornWatch.localScale = Vector3.one * (rig.lossyScale.x / leftWrist.lossyScale.x * WornSize);
+    }
+
+    // 没有立体手表时，直接复制手腕上那块表的表盘，保证柱子上和手上看到的是同一块
     private void BuildWatch(Transform parent)
     {
+        if (watchModel != null)
+        {
+            ExhibitionWatch.Create(parent, watchModel, watchBody, watchScreen, watchFont);
+            return;
+        }
         Canvas original = watch.GetComponentInChildren<Canvas>(true);
         Canvas copy = Instantiate(original, parent);
         copy.enabled = true;
@@ -330,7 +352,7 @@ public class ExhibitionFlow : MonoBehaviour
         }
 
         startWatch.localPosition = watchHome + Vector3.up * (Mathf.Sin(Time.time * 2f) * 0.008f);
-        startWatch.localScale = Vector3.one * (2.2f + Mathf.Sin(Time.time * 4f) * 0.08f); // 比真表大一些，好看见也好抓
+        startWatch.localScale = Vector3.one * (1.6f + Mathf.Sin(Time.time * 4f) * 0.05f); // 比真表大一些，好看见也好抓
 
         if (startWithoutWatch && Time.timeSinceLevelLoad > 1f)
         {
@@ -390,6 +412,9 @@ public class ExhibitionFlow : MonoBehaviour
         bool useLeft = leftSeen || !rightSeen || rightWrist == null;
         WearWatch(useLeft);
 
+        Transform target = wornWatch != null ? wornWatch : watch;
+        Quaternion targetTurn = wornWatch != null ? Quaternion.identity : Quaternion.Euler(0f, -90f, 0f);
+        float targetSize = wornWatch != null ? WornSize : 1f;
         Vector3 from = startWatch.position;
         Quaternion fromRotation = startWatch.rotation;
         Vector3 fromScale = startWatch.localScale;
@@ -399,9 +424,9 @@ public class ExhibitionFlow : MonoBehaviour
         for (float t = 0f; t < 1f; t += Time.deltaTime / startTransition)
         {
             float fly = Mathf.SmoothStep(0f, 1f, t / 0.75f);
-            startWatch.position = Vector3.Lerp(from, watch.position, fly) + Vector3.up * (Mathf.Sin(fly * Mathf.PI) * 0.08f * rig.lossyScale.x);
-            startWatch.rotation = Quaternion.Slerp(fromRotation, watch.rotation * Quaternion.Euler(0f, -90f, 0f), fly);
-            startWatch.localScale = Vector3.Lerp(fromScale, Vector3.one, fly);
+            startWatch.position = Vector3.Lerp(from, target.position, fly) + Vector3.up * (Mathf.Sin(fly * Mathf.PI) * 0.08f * rig.lossyScale.x);
+            startWatch.rotation = Quaternion.Slerp(fromRotation, target.rotation * targetTurn, fly);
+            startWatch.localScale = Vector3.Lerp(fromScale, Vector3.one * targetSize, fly);
             tint.SetVector("_Center", startWatch.position);
             tint.SetFloat("_Spread", Mathf.Clamp01((t - 0.35f) / 0.6f));
             yield return null;
@@ -439,6 +464,7 @@ public class ExhibitionFlow : MonoBehaviour
         GameObject rightTap = GameObject.FindWithTag("RightHand");
         if (rightTap != null) Instantiate(rightTap, leftWrist, false);
         watch.SetParent(rightWrist, false);
+        if (wornWatch != null) wornWatch.SetParent(rightWrist, false);
         if (wristPanel != null) wristPanel.SetParent(rightWrist, false);
     }
 
@@ -494,7 +520,8 @@ public class ExhibitionFlow : MonoBehaviour
 
     private void SetWatchVisible(bool visible)
     {
-        foreach (Canvas canvas in watch.GetComponentsInChildren<Canvas>(true)) canvas.enabled = visible;
+        foreach (Canvas canvas in watch.GetComponentsInChildren<Canvas>(true)) canvas.enabled = visible && wornWatch == null;
+        if (wornWatch != null) wornWatch.gameObject.SetActive(visible);
         foreach (Collider c in watch.GetComponents<Collider>()) c.enabled = visible;
     }
 
