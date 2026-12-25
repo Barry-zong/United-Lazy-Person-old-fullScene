@@ -37,6 +37,7 @@ public class WristUI : MonoBehaviour
         {
             targetScale = Vector3.zero;
             uiPanel.transform.localScale = Vector3.zero;
+            foreach (TMPro.TMP_Text text in uiPanel.GetComponentsInChildren<TMPro.TMP_Text>(true)) ExhibitionWatch.Sharpen(text);
         }
     }
 

@@ -48,6 +48,12 @@ public class ExhibitionWatch : MonoBehaviour
         return w;
     }
 
+    // 字体自带的材质把笔画削得很细，缩小后字会变成半透明的灰色；这里恢复正常粗细
+    public static void Sharpen(TMP_Text text)
+    {
+        text.fontMaterial.SetFloat("_FaceDilate", 0f);
+    }
+
     // 位置和字号都按屏幕贴图的像素来写
     private TextMeshPro Digits(string label, TMP_FontAsset font, Vector2 pixel, float size, Color color, TextAlignmentOptions align)
     {
@@ -59,6 +65,7 @@ public class ExhibitionWatch : MonoBehaviour
         t.rectTransform.pivot = new Vector2(align == TextAlignmentOptions.Left ? 0f : 0.5f, 0.5f);
         t.rectTransform.sizeDelta = new Vector2(4f, 1.5f);
         t.font = font;
+        Sharpen(t);
         t.fontSize = size * Pixel / TextUnit * 10f; // TextMeshPro 的 10 号字高 1 个单位
         t.textWrappingMode = TextWrappingModes.NoWrap;
         t.color = color;
