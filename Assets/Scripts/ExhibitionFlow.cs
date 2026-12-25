@@ -185,6 +185,7 @@ public class ExhibitionFlow : MonoBehaviour
         }
         Transform back = Shape("Back", panel, RoundedMesh(1f, 0.78f, 0.06f), Unlit(new Color(1f, 1f, 1f, 0.92f), 0f));
         back.localPosition = new Vector3(0f, 0f, 0.01f);
+        back.GetComponent<Renderer>().sharedMaterial.renderQueue = 2950; // 底板先画，否则会盖住小字
         bool hasVideo = tutorialVideo != null;
         if (hasVideo) BuildVideo(panel);
         Color ink = new Color(0.10f, 0.30f, 0.48f);
@@ -256,6 +257,11 @@ public class ExhibitionFlow : MonoBehaviour
     private void BuildVideo(Transform panel)
     {
         videoTarget = new RenderTexture(960, 540, 0) { name = "TutorialVideo" };
+        videoTarget.Create();
+        RenderTexture before = RenderTexture.active; // 视频第一帧出来之前先铺底色
+        RenderTexture.active = videoTarget;
+        GL.Clear(false, true, new Color(0.98f, 0.85f, 0.80f));
+        RenderTexture.active = before;
         Material m = Unlit(Color.white, 0f);
         m.mainTexture = videoTarget;
         Transform screen = Primitive(PrimitiveType.Quad, panel, m).transform;
