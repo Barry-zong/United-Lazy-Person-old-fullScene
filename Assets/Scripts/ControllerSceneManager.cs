@@ -11,7 +11,7 @@ public class ControllerSceneManager : MonoBehaviour
     [SerializeField] private string scene2 = "ShuaiAssets/LazyPplKidsDaySmallScene_2";
 
     [Header("OVR Buttons")]
-    [SerializeField] private OVRInput.RawButton sceneButton = OVRInput.RawButton.X;
+    [SerializeField] private OVRInput.RawButton sceneButton = OVRInput.RawButton.B;
 
     [Header("Optional")]
     [SerializeField] private LoadSceneMode loadMode = LoadSceneMode.Single;
@@ -42,15 +42,18 @@ public class ControllerSceneManager : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         isLoading = false;
+        Debug.Log("[ULP] room loaded: " + scene.name);
         if (Camera.main != null)
             Camera.main.gameObject.AddComponent<OVRScreenFade>().fadeTime = fadeTime;
     }
 
     void Update()
     {
-        // Read the Touch controllers explicitly: while the player uses bare hands they are not the "active" input
-        if (OVRInput.GetDown(sceneButton, OVRInput.Controller.Touch))
+        // Read the right controller explicitly: with bare hands it is not the "active" input,
+        // and the combined Touch query depends on the left controller too.
+        if (OVRInput.GetDown(sceneButton, OVRInput.Controller.RTouch))
         {
+            Debug.Log("[ULP] button " + sceneButton + ": other room" + (isLoading ? " (ignored, still loading)" : ""));
             LoadOtherRoom();
         }
     }
@@ -90,6 +93,7 @@ public class ControllerSceneManager : MonoBehaviour
         }
 
         isLoading = true;
+        Debug.Log("[ULP] leaving room: " + SceneManager.GetActiveScene().name + " -> " + sceneName);
         StartCoroutine(FadeAndLoad(sceneName));
     }
 

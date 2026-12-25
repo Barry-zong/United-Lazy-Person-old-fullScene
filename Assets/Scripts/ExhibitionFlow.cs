@@ -10,12 +10,13 @@ public class ExhibitionFlow : MonoBehaviour
 {
     private const float StartRoomHeight = 200f; // 开始房间离真实房间的高度，互不可见
     private const float GrabRadius = 0.11f;     // 手指离手表多近算碰到（米）
-    private const float WornSize = 0.85f;       // 戴在手上时的大小，柱子上的更大
+    private const float WornSize = 1.35f;       // 戴在手上时的大小
+    private const float PillarSize = 1.9f;      // 摆在柱子上时的大小，更好看见也更好抓
     private const float TouchToGrab = 0.5f;     // 小孩捏不紧时，碰住这么久也算抓起
 
-    [Header("工作人员按键：短按回到开始房间，长按跳过教程直接开始")]
-    [SerializeField] private OVRInput.RawButton staffButton = OVRInput.RawButton.Y;
-    [SerializeField] private float longPressTime = 3f;
+    [Header("工作人员按键（右手柄）：在开始房间短按直接开始，任何时候长按回到开始房间")]
+    [SerializeField] private OVRInput.RawButton staffButton = OVRInput.RawButton.A;
+    [SerializeField] private float longPressTime = 1.5f;
 
     [Header("素材")]
     [SerializeField] private Material domeMaterial;
@@ -25,7 +26,7 @@ public class ExhibitionFlow : MonoBehaviour
     [SerializeField] private GameObject watchModel; // 立体手表；留空时用原来的平面手表
     [SerializeField] private Material watchBody;
     [SerializeField] private Material watchScreen;
-    [SerializeField] private TMP_FontAsset watchFont;
+    [SerializeField] private Material watchDigits;
     [SerializeField] private VideoClip tutorialVideo; // 可留空，留空时只显示文字
     [SerializeField] private AudioClip welcomeVoice;
     [SerializeField] private AudioClip confirmSound;
@@ -42,7 +43,7 @@ public class ExhibitionFlow : MonoBehaviour
     private enum Stage { None, StartRoom, Starting, Playing, Ended }
     private Stage stage = Stage.None;
     private float pressTime = -1f;  // 按住了多久，小于 0 表示没在按
-    private bool startWithoutWatch; // 长按后，下一个房间加载完直接开始
+    private bool controllerSeen;
 
     private AudioSource voice;
     private Material tint;
@@ -146,6 +147,7 @@ public class ExhibitionFlow : MonoBehaviour
     private void EnterStartRoom()
     {
         stage = Stage.StartRoom;
+        Debug.Log("[ULP] start room");
         AudioListener.pause = true; // 房间里的电视、水声先不响
         SetBoundary(false);
         SetWatchVisible(false);
@@ -225,7 +227,7 @@ public class ExhibitionFlow : MonoBehaviour
     {
         wornWatch = null;
         if (watchModel == null) return;
-        ExhibitionWatch worn = ExhibitionWatch.Create(leftWrist, watchModel, watchBody, watchScreen, watchFont);
+        ExhibitionWatch worn = ExhibitionWatch.Create(leftWrist, watchModel, watchBody, watchScreen, watchDigits);
         worn.followPanel = true;
         wornWatch = worn.transform;
         wornWatch.localRotation = watch.localRotation * Quaternion.Euler(0f, -90f, 0f); // 文字朝向和原手表一致
@@ -237,7 +239,7 @@ public class ExhibitionFlow : MonoBehaviour
     {
         if (watchModel != null)
         {
-            ExhibitionWatch.Create(parent, watchModel, watchBody, watchScreen, watchFont);
+            ExhibitionWatch.Create(parent, watchModel, watchBody, watchScreen, watchDigits);
             return;
         }
         Canvas original = watch.GetComponentInChildren<Canvas>(true);
@@ -294,39 +296,54 @@ public class ExhibitionFlow : MonoBehaviour
                 if (GameStateCenter.Instance != null && GameStateCenter.Instance.IsState(GameState.GameOver))
                 {
                     stage = Stage.Ended;
+                    Debug.Log("[ULP] game ended");
                     StartCoroutine(DimForEnding());
                 }
                 break;
         }
     }
 
-    // 明确读 Touch 手柄：孩子用双手玩时，默认的“当前输入”是手，会漏掉手柄按键
+    // 只读右手柄。孩子用双手玩时，默认的“当前输入”是手，会漏掉手柄按键；
+    // 也不读“两只手柄合起来”的状态，那样会受没连上的左手柄影响，手的捏合也不会被当成 A 键。
     private void UpdateStaffButton()
     {
-        if (OVRInput.GetDown(staffButton, OVRInput.Controller.Touch)) pressTime = 0f;
+        bool connected = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
+        if (connected != controllerSeen)
+        {
+            controllerSeen = connected;
+            Debug.Log("[ULP] right controller " + (connected ? "connected" : "disconnected"));
+        }
+
+        if (OVRInput.GetDown(staffButton, OVRInput.Controller.RTouch)) pressTime = 0f;
         if (pressTime < 0f) return;
 
-        if (OVRInput.Get(staffButton, OVRInput.Controller.Touch))
+        if (OVRInput.Get(staffButton, OVRInput.Controller.RTouch))
         {
             pressTime += Time.unscaledDeltaTime;
             if (pressTime < longPressTime) return;
             pressTime = -1f; // 已按长按处理，松开时不再算短按
-            if (stage == Stage.StartRoom)
-            {
-                Confirm();
-                StartCoroutine(StartGame());
-            }
-            else if (stage != Stage.Starting && ControllerSceneManager.Instance.LoadRandomRoom())
-            {
-                Confirm();
-                startWithoutWatch = true;
-            }
+            StaffHold();
         }
         else
         {
             pressTime = -1f;
-            if (ControllerSceneManager.Instance.LoadRandomRoom()) Confirm();
+            StaffPress();
         }
+    }
+
+    // 短按只在开始房间有用，游戏中误碰不会打断孩子
+    private void StaffPress()
+    {
+        Debug.Log("[ULP] button " + staffButton + " short, stage " + stage);
+        if (stage != Stage.StartRoom) return;
+        Confirm();
+        StartCoroutine(StartGame());
+    }
+
+    private void StaffHold()
+    {
+        Debug.Log("[ULP] button " + staffButton + " long, stage " + stage);
+        if (ControllerSceneManager.Instance.LoadRandomRoom()) Confirm();
     }
 
     private void Confirm()
@@ -354,14 +371,7 @@ public class ExhibitionFlow : MonoBehaviour
         }
 
         startWatch.localPosition = watchHome + Vector3.up * (Mathf.Sin(Time.time * 2f) * 0.008f);
-        startWatch.localScale = Vector3.one * (1.6f + Mathf.Sin(Time.time * 4f) * 0.05f); // 比真表大一些，好看见也好抓
-
-        if (startWithoutWatch && Time.timeSinceLevelLoad > 1f)
-        {
-            startWithoutWatch = false;
-            StartCoroutine(StartGame());
-            return;
-        }
+        startWatch.localScale = Vector3.one * (PillarSize + Mathf.Sin(Time.time * 4f) * 0.05f);
 
         bool touching = false;
         foreach (OVRHand hand in new[] { leftHand, rightHand })
@@ -406,6 +416,7 @@ public class ExhibitionFlow : MonoBehaviour
     private IEnumerator StartGame()
     {
         stage = Stage.Starting;
+        Debug.Log("[ULP] game starting");
         voice.Stop();
 
         // 默认戴左手；只识别到右手时戴右手
@@ -446,6 +457,7 @@ public class ExhibitionFlow : MonoBehaviour
         SetBoundary(true);
         WristTurnPanel turn = watch.gameObject.AddComponent<WristTurnPanel>();
         turn.Init(useLeft, useLeft ? leftHand : rightHand);
+        if (WristUI.Instance != null) WristUI.Instance.Follow(wornWatch, eye);
         yield return new WaitForSeconds(0.3f); // 让边界检测先认出玩家在房间里
 
         lastActive = Time.unscaledTime;

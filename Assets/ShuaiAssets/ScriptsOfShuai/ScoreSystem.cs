@@ -91,6 +91,7 @@ public class ScoreSystem : MonoBehaviour
     {
         const int bursts = 3;
         canAddScore = false; // 庆祝期间不再计分
+        Debug.Log("[ULP] confetti");
         for (int i = 0; i < bursts && celebrationTime > 0f; i++)
         {
             Transform head = Camera.main != null ? Camera.main.transform : null;

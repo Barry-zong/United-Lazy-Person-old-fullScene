@@ -37,6 +37,7 @@ public class SideTreeGen : MonoBehaviour
             {
                 treeForest.SetActive(true);
                 isGrowing = true;
+                Debug.Log("[ULP] side trees growing");
             }
 
             if (isGrowing)

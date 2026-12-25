@@ -75,10 +75,12 @@ public class TreeGrowthController : MonoBehaviour
         
         // 允许生长指定时间
         _treeGenerator._pauseGrowth = false;
+        Debug.Log("[ULP] tree growing");
         yield return new WaitForSeconds(isFirstScore ? firstGrowthDuration : growthDuration);
         
         // 暂停生长
         _treeGenerator._pauseGrowth = true;
+        Debug.Log("[ULP] tree paused");
         _growthCoroutine = null;
     }
 } 

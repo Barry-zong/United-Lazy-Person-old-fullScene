@@ -8,7 +8,8 @@ public class ExhibitionWatch : MonoBehaviour
 {
     private const float ScreenHeight = 0.0291f;           // 屏幕离表带中心的高度（米）
     private const float Pixel = 0.0166f / 512f;           // 屏幕贴图一个像素对应的长度
-    private const float TextUnit = 0.01f;
+    private const float DigitWidth = 0.914f, ColonWidth = 0.35f; // 相对字号的字宽，和数字贴图一致
+    private const float DigitTall = 1.25f;                // 数字拉高一些，小屏幕上更容易看清
     private const float GrowTime = 1.2f;                  // 长满一圈的秒数
     private const float ShrinkTime = 0.4f;                // 收回的秒数
     private static readonly int GrowId = Shader.PropertyToID("_Grow");
@@ -18,10 +19,10 @@ public class ExhibitionWatch : MonoBehaviour
     private Material wreathMaterial;
     private float grow = -1f;
 
-    private TextMeshPro time, score;
+    private Mesh time, score;
     private int shownSeconds = -1, shownScore = -1;
 
-    public static ExhibitionWatch Create(Transform parent, GameObject model, Material body, Material screen, TMP_FontAsset font)
+    public static ExhibitionWatch Create(Transform parent, GameObject model, Material body, Material screen, Material digits)
     {
         Transform root = new GameObject("Watch3D").transform;
         root.SetParent(parent, false);
@@ -42,8 +43,8 @@ public class ExhibitionWatch : MonoBehaviour
             r.receiveShadows = false;
         }
         w.SetGrow(0f);
-        w.time = w.Digits("Time", font, new Vector2(0f, -26f), 264f, Color.white, TextAlignmentOptions.Center);
-        w.score = w.Digits("Score", font, new Vector2(112f, -255f), 132f, new Color(1f, 0.9f, 0.35f), TextAlignmentOptions.Left);
+        w.time = w.Digits("Time", digits, new Vector2(0f, 50f), Color.white);
+        w.score = w.Digits("Score", digits, new Vector2(171f, -282f), new Color(1f, 0.86f, 0.2f));
         w.Refresh();
         return w;
     }
@@ -54,23 +55,58 @@ public class ExhibitionWatch : MonoBehaviour
         text.fontMaterial.SetFloat("_FaceDilate", 0f);
     }
 
+    // 数字用带多级缩小图的贴图拼成。字体的距离场缩得很小时，会在笔画外面留下一圈圈同色的光边。
     // 位置和字号都按屏幕贴图的像素来写
-    private TextMeshPro Digits(string label, TMP_FontAsset font, Vector2 pixel, float size, Color color, TextAlignmentOptions align)
+    private Mesh Digits(string label, Material material, Vector2 pixel, Color color)
     {
-        TextMeshPro t = new GameObject(label).AddComponent<TextMeshPro>();
-        t.transform.SetParent(transform, false);
-        t.transform.localPosition = new Vector3(pixel.x * Pixel, ScreenHeight, pixel.y * Pixel);
-        t.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        t.transform.localScale = Vector3.one * TextUnit;
-        t.rectTransform.pivot = new Vector2(align == TextAlignmentOptions.Left ? 0f : 0.5f, 0.5f);
-        t.rectTransform.sizeDelta = new Vector2(4f, 1.5f);
-        t.font = font;
-        Sharpen(t);
-        t.fontSize = size * Pixel / TextUnit * 10f; // TextMeshPro 的 10 号字高 1 个单位
-        t.textWrappingMode = TextWrappingModes.NoWrap;
-        t.color = color;
-        t.alignment = align;
-        return t;
+        GameObject go = new GameObject(label, typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = new Vector3(pixel.x * Pixel, ScreenHeight, pixel.y * Pixel);
+        go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        go.transform.localScale = Vector3.one * Pixel;
+        MeshRenderer r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = material;
+        MaterialPropertyBlock block = new MaterialPropertyBlock();
+        block.SetColor("_Color", color);
+        r.SetPropertyBlock(block);
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        Mesh mesh = new Mesh { name = label };
+        mesh.MarkDynamic();
+        go.GetComponent<MeshFilter>().sharedMesh = mesh;
+        return mesh;
+    }
+
+    // 贴图是 4x4 格，依次为 0-9 和冒号，每格边长是字号的 256/220
+    private static void Write(Mesh mesh, string text, float size, bool centered)
+    {
+        int n = text.Length;
+        var v = new Vector3[n * 4];
+        var normals = new Vector3[n * 4];
+        var uv = new Vector2[n * 4];
+        var t = new int[n * 6];
+        float width = 0f;
+        foreach (char c in text) width += (c == ':' ? ColonWidth : DigitWidth) * size;
+        float x = centered ? -width * 0.5f : 0f, half = size * 128f / 220f;
+        for (int i = 0; i < n; i++)
+        {
+            int cell = text[i] == ':' ? 10 : text[i] - '0';
+            float step = (text[i] == ':' ? ColonWidth : DigitWidth) * size;
+            float mid = x + step * 0.5f, u = (cell % 4) * 0.25f, w = 1f - (cell / 4) * 0.25f;
+            x += step;
+            for (int k = 0; k < 4; k++)
+            {
+                bool right = k == 1 || k == 2, top = k > 1;
+                v[i * 4 + k] = new Vector3(mid + (right ? half : -half), (top ? half : -half) * DigitTall, 0f);
+                normals[i * 4 + k] = Vector3.back;
+                uv[i * 4 + k] = new Vector2(right ? u + 0.25f : u, top ? w : w - 0.25f);
+            }
+            int b = i * 4, q = i * 6;
+            t[q] = b; t[q + 1] = b + 3; t[q + 2] = b + 2; t[q + 3] = b; t[q + 4] = b + 2; t[q + 5] = b + 1;
+        }
+        mesh.Clear();
+        mesh.vertices = v; mesh.normals = normals; mesh.uv = uv; mesh.triangles = t;
+        mesh.RecalculateBounds();
     }
 
     void Update()
@@ -93,6 +129,8 @@ public class ExhibitionWatch : MonoBehaviour
     void OnDestroy()
     {
         Destroy(wreathMaterial);
+        Destroy(time);
+        Destroy(score);
     }
 
     // 数字变了才改文字，避免每帧重建
@@ -102,13 +140,13 @@ public class ExhibitionWatch : MonoBehaviour
         if (seconds != shownSeconds)
         {
             shownSeconds = seconds;
-            time.text = $"{seconds / 60}:{seconds % 60:00}";
+            Write(time, $"{seconds / 60}:{seconds % 60:00}", 285f, true);
         }
         int points = ScoreSystem.Instance != null ? ScoreSystem.Instance.GetCurrentScore() : 0;
         if (points != shownScore)
         {
             shownScore = points;
-            score.text = points.ToString();
+            Write(score, points.ToString(), 200f, false);
         }
     }
 }
