@@ -213,45 +213,15 @@ public class ExhibitionFlow : MonoBehaviour
         needsPlacing = false;
     }
 
+    // 直接复制手腕上那块表的表盘，保证柱子上和手上看到的是同一块
     private void BuildWatch(Transform parent)
     {
-        Color blue = new Color(0.16f, 0.45f, 0.86f);
-        Transform band = Shape("Band", parent, BandMesh(0.033f, 0.012f), Unlit(new Color(0.35f, 0.72f, 0.95f), 1f));
-        band.localPosition = new Vector3(0f, -0.033f, 0f);
-        Transform face = Primitive(PrimitiveType.Cube, parent, Unlit(blue, 1f)).transform;
-        face.localScale = new Vector3(0.05f, 0.010f, 0.05f);
-        Transform glass = Primitive(PrimitiveType.Cube, parent, Unlit(Color.white, 0f)).transform;
-        glass.localPosition = new Vector3(0f, 0.0055f, 0f);
-        glass.localScale = new Vector3(0.040f, 0.002f, 0.040f);
-        TextMeshPro time = Label(parent, "3:00", new Vector3(0f, 0.008f, 0f), 0.13f, blue, FontStyles.Bold);
-        time.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-    }
-
-    // 围绕前后方向的一圈表带
-    private static Mesh BandMesh(float radius, float halfWidth)
-    {
-        const int n = 32;
-        var v = new Vector3[(n + 1) * 4];
-        var t = new int[n * 24];
-        for (int i = 0; i <= n; i++)
-        {
-            float a = i * Mathf.PI * 2f / n;
-            Vector3 r = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
-            v[i * 4] = r * (radius + 0.003f) + Vector3.back * halfWidth;
-            v[i * 4 + 1] = r * (radius + 0.003f) + Vector3.forward * halfWidth;
-            v[i * 4 + 2] = r * radius + Vector3.forward * halfWidth;
-            v[i * 4 + 3] = r * radius + Vector3.back * halfWidth;
-        }
-        for (int i = 0, k = 0; i < n; i++)
-            for (int s = 0; s < 4; s++)
-            {
-                int a = i * 4 + s, b = i * 4 + (s + 1) % 4, c = a + 4, d = b + 4;
-                t[k++] = a; t[k++] = b; t[k++] = c; t[k++] = b; t[k++] = d; t[k++] = c;
-            }
-        var mesh = new Mesh { name = "WatchBand", vertices = v, triangles = t };
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
+        Canvas original = watch.GetComponentInChildren<Canvas>(true);
+        Canvas copy = Instantiate(original, parent);
+        copy.enabled = true;
+        copy.transform.localPosition = Vector3.zero;
+        copy.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // 原表的文字朝向手背方向，这里转成朝上
+        copy.transform.localScale = Vector3.one * (original.transform.lossyScale.x / parent.lossyScale.x);
     }
 
     private void BuildVideo(Transform panel)
@@ -360,7 +330,7 @@ public class ExhibitionFlow : MonoBehaviour
         }
 
         startWatch.localPosition = watchHome + Vector3.up * (Mathf.Sin(Time.time * 2f) * 0.008f);
-        startWatch.localScale = Vector3.one * (1.5f + Mathf.Sin(Time.time * 4f) * 0.06f); // 比真表大一些，好看见也好抓
+        startWatch.localScale = Vector3.one * (2.2f + Mathf.Sin(Time.time * 4f) * 0.08f); // 比真表大一些，好看见也好抓
 
         if (startWithoutWatch && Time.timeSinceLevelLoad > 1f)
         {
@@ -418,7 +388,6 @@ public class ExhibitionFlow : MonoBehaviour
         bool leftSeen = leftHand != null && leftHand.IsTracked;
         bool rightSeen = rightHand != null && rightHand.IsTracked;
         bool useLeft = leftSeen || !rightSeen || rightWrist == null;
-        Transform wrist = useLeft ? leftWrist : rightWrist;
         WearWatch(useLeft);
 
         Vector3 from = startWatch.position;
@@ -431,7 +400,7 @@ public class ExhibitionFlow : MonoBehaviour
         {
             float fly = Mathf.SmoothStep(0f, 1f, t / 0.75f);
             startWatch.position = Vector3.Lerp(from, watch.position, fly) + Vector3.up * (Mathf.Sin(fly * Mathf.PI) * 0.08f * rig.lossyScale.x);
-            startWatch.rotation = Quaternion.Slerp(fromRotation, wrist.rotation, fly);
+            startWatch.rotation = Quaternion.Slerp(fromRotation, watch.rotation * Quaternion.Euler(0f, -90f, 0f), fly);
             startWatch.localScale = Vector3.Lerp(fromScale, Vector3.one, fly);
             tint.SetVector("_Center", startWatch.position);
             tint.SetFloat("_Spread", Mathf.Clamp01((t - 0.35f) / 0.6f));
