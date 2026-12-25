@@ -7,7 +7,7 @@ using UnityEngine;
 public class ExhibitionWatch : MonoBehaviour
 {
     private const float ScreenHeight = 0.0291f;           // 屏幕离表带中心的高度（米）
-    private const float Pixel = 0.018f / 512f;           // 屏幕贴图一个像素对应的长度
+    private const float Pixel = 0.0166f / 512f;           // 屏幕贴图一个像素对应的长度
     private const float TextUnit = 0.01f;
     private const float GrowTime = 1.2f;                  // 长满一圈的秒数
     private const float ShrinkTime = 0.4f;                // 收回的秒数
