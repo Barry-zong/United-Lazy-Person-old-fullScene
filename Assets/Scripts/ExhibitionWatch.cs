@@ -34,6 +34,8 @@ public class ExhibitionWatch : MonoBehaviour
             {
                 w.wreath = r;
                 r.sharedMaterial = w.wreathMaterial = new Material(body);
+                w.wreathMaterial.SetFloat("_Gloss", 0f);   // 橄榄枝是哑光的，不反光
+                w.wreathMaterial.SetFloat("_Shade", 0.7f); // 明暗也柔和一些
             }
             else r.sharedMaterials = new[] { body, screen };
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
