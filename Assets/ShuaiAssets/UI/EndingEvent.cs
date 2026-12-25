@@ -79,7 +79,7 @@ public class EndingEvent : MonoBehaviour
             
             lastTriggerTime = currentTime;
         }
-        else if (other.CompareTag("RightHand"))
+        else if (other.CompareTag("RightHand") && other.transform.parent != transform.parent) // 只认另一只手拍
         {
             float currentTime = Time.time;
             if (currentTime - lastHandTriggerTime >= handTriggerCooldown)

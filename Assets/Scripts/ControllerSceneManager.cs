@@ -48,11 +48,30 @@ public class ControllerSceneManager : MonoBehaviour
 
     void Update()
     {
-        if (OVRInput.GetDown(sceneButton))
+        // Read the Touch controllers explicitly: while the player uses bare hands they are not the "active" input
+        if (OVRInput.GetDown(sceneButton, OVRInput.Controller.Touch))
         {
-            bool inScene1 = scene1.EndsWith(SceneManager.GetActiveScene().name);
-            Load(inScene1 ? scene2 : scene1);
+            LoadOtherRoom();
         }
+    }
+
+    public void LoadOtherRoom()
+    {
+        bool inScene1 = scene1.EndsWith(SceneManager.GetActiveScene().name);
+        Load(inScene1 ? scene2 : scene1);
+    }
+
+    public bool IsGameRoom(string sceneName)
+    {
+        return scene1.EndsWith("/" + sceneName) || scene2.EndsWith("/" + sceneName);
+    }
+
+    // Returns false while another load is still running
+    public bool LoadRandomRoom()
+    {
+        if (isLoading) return false;
+        Load(Random.value < 0.5f ? scene1 : scene2);
+        return true;
     }
 
     public void ReloadCurrentScene()

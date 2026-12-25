@@ -10,6 +10,7 @@ public class WristUI : MonoBehaviour
     [SerializeField] private float autoHideTime = 20f; // 自动隐藏时间（秒）
 
     private bool isShowing = false;
+    public bool IsShowing => isShowing;
     private Vector3 targetScale = Vector3.zero;
     private float lastToggleTime = 0f;
 
@@ -71,13 +72,14 @@ public class WristUI : MonoBehaviour
         lastToggleTime = Time.time;
     }
 
-    private void ShowUI()
+    public void ShowUI()
     {
+        lastToggleTime = Time.time;
         isShowing = true;
         targetScale = Vector3.one;
     }
 
-    private void HideUI()
+    public void HideUI()
     {
         isShowing = false;
         targetScale = Vector3.zero;

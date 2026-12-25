@@ -13,7 +13,8 @@ public class controllerStartGame : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (OVRInput.GetDown(startButton))
+        // 带开始房间的流程由 ExhibitionFlow 处理这个键
+        if (GetComponent<ExhibitionFlow>() == null && OVRInput.GetDown(startButton))
         {
             Debug.Log("Start Button Pressed - Starting Game");
             GameStateCenter.Instance.SetGameState(GameState.Playing);

@@ -32,6 +32,7 @@ public class CountdownTimer : MonoBehaviour
 
     // 公共属性，用于获取计时器是否结束
     public bool IsTimerFinished => isTimerFinished;
+    public bool IsPaused { get; set; } // 摘下头显时暂停倒计时
 
     private void Awake()
     {
@@ -88,7 +89,7 @@ public class CountdownTimer : MonoBehaviour
                 StartTimer();
             }
 
-            if (useTimeLimit && timeRemaining > 0)
+            if (useTimeLimit && !IsPaused && timeRemaining > 0)
             {
                 // 每帧减少时间
                 timeRemaining -= Time.deltaTime;
@@ -176,6 +177,12 @@ public class CountdownTimer : MonoBehaviour
     }
 
     // 获取剩余时间
+    public void AddTime(float seconds)
+    {
+        timeRemaining = Mathf.Min(timeRemaining + seconds, totalTime);
+        UpdateTimerDisplay();
+    }
+
     public float GetRemainingTime()
     {
         return timeRemaining;

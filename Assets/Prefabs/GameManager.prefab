@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 742102130901749015}
   - component: {fileID: 6748264809108320865}
   - component: {fileID: 4354373874294305698}
+  - component: {fileID: 7315520468842077351}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -48,7 +49,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   scene1: ShuaiAssets/LazyPplKidsDaySmallScene_1
   scene2: ShuaiAssets/LazyPplKidsDaySmallScene_2
-  sceneButton: 514
+  sceneButton: 256
   loadMode: 0
 --- !u!114 &6748264809108320865
 MonoBehaviour:
@@ -62,7 +63,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 228ceda65acd0cf4daefc9fe193447a8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  startButton: 257
+  startButton: 0
 --- !u!114 &4354373874294305698
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -76,3 +77,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   relocateButton: 0
+--- !u!114 &7315520468842077351
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9109304252753589671}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fe13b6d3b875ac7313769c77e8cf28c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  staffButton: 512
+  longPressTime: 3
+  domeMaterial: {fileID: 2100000, guid: f68abe70e33d74c4e02dd4553ae78618, type: 2}
+  unlitMaterial: {fileID: 2100000, guid: 80c76b5a430c4145fd87794469c89879, type: 2}
+  tintMaterial: {fileID: 2100000, guid: 24238c82727e8366d4b7ad76c9924418, type: 2}
+  logo: {fileID: 2800000, guid: db5d608a7e66fef46bf06cc7465befa7, type: 3}
+  tutorialVideo: {fileID: 0}
+  welcomeVoice: {fileID: 8300000, guid: 59a9d1f2aa895ec2e9079caf0fa34bc4, type: 3}
+  confirmSound: {fileID: 8300000, guid: aef1bf6ace01769fe30d60c7e08e9320, type: 3}
+  startTransition: 1
+  voiceRepeat: 25
+  endDimTime: 2.5
+  endDim: 0.7
+  stillTime: 3

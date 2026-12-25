@@ -22447,7 +22447,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   testScore: 0
-  growthDuration: 16
+  growthDuration: 10
   firstGrowthDuration: 9
   growthDelay: 0
 --- !u!1 &956303338
@@ -24211,7 +24211,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   scoreText: {fileID: 1843089602}
   scorePrefix: 
-  maxScore: 3
+  maxScore: 4
   celebrationPrefab: {fileID: 4812777098084798749, guid: a24db55e1f9277f459f8a602b53a9bb0, type: 3}
   celebrationTime: 6
   scoreAudioSource: {fileID: 1843089604}
@@ -24248,8 +24248,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6731c1c1d78ff1448b81e0ed96ea5db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  totalTime: 120
-  useTimeLimit: 0
+  totalTime: 180
+  useTimeLimit: 1
   pauseGameWhenFinished: 0
   countdownText: {fileID: 9124305165768176787}
   teleport: {fileID: 0}
@@ -46622,7 +46622,7 @@ MonoBehaviour:
   virtualGreenScreenApplyDepthCulling: 0
   virtualGreenScreenDepthTolerance: 0.2
   mrcActivationMode: 0
-  launchSimultaneousHandsControllersOnStartup: 0
+  launchSimultaneousHandsControllersOnStartup: 1
   isInsightPassthroughEnabled: 1
   shouldBoundaryVisibilityBeSuppressed: 0
   requestBodyTrackingPermissionOnStartup: 0
@@ -46641,7 +46641,7 @@ MonoBehaviour:
   LateControllerUpdate: 1
   LateLatching: 0
   controllerDrivenHandPosesType: 2
-  SimultaneousHandsAndControllersEnabled: 0
+  SimultaneousHandsAndControllersEnabled: 1
   _readOnlyWideMotionModeHandPosesEnabled: 0
   wideMotionModeHandPosesEnabled: 0
   dynamicResolutionVersion: 1
@@ -50127,11 +50127,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6704266940704755924, guid: d834a46449e0bbc438f9eb31b0b27fc6, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 631926918694876747, guid: d834a46449e0bbc438f9eb31b0b27fc6, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
