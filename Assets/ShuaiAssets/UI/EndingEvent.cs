@@ -1,11 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
-using System.Diagnostics;
 using System;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 public class EndingEvent : MonoBehaviour
 {
@@ -96,20 +92,10 @@ public class EndingEvent : MonoBehaviour
 
     private void RestartScene()
     {
-        if (Application.isEditor)
-        {
-            // 在Unity编辑器中运行时，关闭游戏
-            #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-            #endif
-        }
+        // The older large scenes have no GameManager, so they reload without a fade.
+        if (ControllerSceneManager.Instance != null)
+            ControllerSceneManager.Instance.ReloadCurrentScene();
         else
-        {
-            // 在VR头显设备中运行时，强制退出游戏
-            Application.Quit();
-            #if UNITY_STANDALONE_WIN
-            System.Diagnostics.Process.GetCurrentProcess().Kill();
-            #endif
-        }
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 }

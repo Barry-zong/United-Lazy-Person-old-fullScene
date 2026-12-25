@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,8 +15,9 @@ public class ControllerSceneManager : MonoBehaviour
 
     [Header("Optional")]
     [SerializeField] private LoadSceneMode loadMode = LoadSceneMode.Single;
+    [SerializeField] private float fadeTime = 1f;
 
-    private int currentSceneIndex = 0;
+    private bool isLoading;
 
     private void Awake()
     {
@@ -28,28 +30,58 @@ public class ControllerSceneManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    // Each room has its own camera, so the fade is added after every load; it starts black and fades in.
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        isLoading = false;
+        if (Camera.main != null)
+            Camera.main.gameObject.AddComponent<OVRScreenFade>().fadeTime = fadeTime;
     }
 
     void Update()
     {
         if (OVRInput.GetDown(sceneButton))
         {
-            currentSceneIndex = 1 - currentSceneIndex; // Toggle between 0 and 1
-            if (currentSceneIndex == 0)
-                Load(scene1);
-            else
-                Load(scene2);
+            bool inScene1 = scene1.EndsWith(SceneManager.GetActiveScene().name);
+            Load(inScene1 ? scene2 : scene1);
         }
+    }
+
+    public void ReloadCurrentScene()
+    {
+        Load(SceneManager.GetActiveScene().name);
     }
 
     private void Load(string sceneName)
     {
+        if (isLoading) return;
+
         if (string.IsNullOrEmpty(sceneName))
         {
             Debug.LogWarning("Scene name is empty.");
             return;
         }
 
-        SceneManager.LoadScene(sceneName, loadMode);
+        isLoading = true;
+        StartCoroutine(FadeAndLoad(sceneName));
+    }
+
+    private IEnumerator FadeAndLoad(string sceneName)
+    {
+        if (OVRScreenFade.instance != null)
+        {
+            OVRScreenFade.instance.FadeOut();
+            yield return new WaitForSeconds(fadeTime + 0.1f); // the extra 0.1 s lets the last fade frame render
+        }
+
+        SceneManager.LoadSceneAsync(sceneName, loadMode);
     }
 }
