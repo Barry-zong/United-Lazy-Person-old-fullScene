@@ -22447,7 +22447,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   testScore: 0
-  growthDuration: 8
+  growthDuration: 16
   firstGrowthDuration: 9
   growthDelay: 0
 --- !u!1 &956303338
@@ -24211,7 +24211,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   scoreText: {fileID: 1843089602}
   scorePrefix: 
-  maxScore: 5
+  maxScore: 3
+  celebrationPrefab: {fileID: 4812777098084798749, guid: a24db55e1f9277f459f8a602b53a9bb0, type: 3}
+  celebrationTime: 6
   scoreAudioSource: {fileID: 1843089604}
   currentScore: 0
 --- !u!4 &1018908203
@@ -24247,6 +24249,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   totalTime: 120
+  useTimeLimit: 0
   pauseGameWhenFinished: 0
   countdownText: {fileID: 9124305165768176787}
   teleport: {fileID: 0}
@@ -50122,6 +50125,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6704266940704755924, guid: d834a46449e0bbc438f9eb31b0b27fc6, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 631926918694876747, guid: d834a46449e0bbc438f9eb31b0b27fc6, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -51055,7 +51066,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &5856906420428873844
 MonoBehaviour:
   m_ObjectHideFlags: 0

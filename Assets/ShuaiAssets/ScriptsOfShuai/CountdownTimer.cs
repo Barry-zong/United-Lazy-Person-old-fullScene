@@ -11,6 +11,8 @@ public class CountdownTimer : MonoBehaviour
     [Header("计时器设置")]
     [Tooltip("设置计时总时间（秒）")]
     public float totalTime = 60f;
+    [Tooltip("关闭后不倒计时，一局只在完成目标后结束")]
+    public bool useTimeLimit = true;
 
     [Tooltip("是否在倒计时结束时暂停游戏")]
     public bool pauseGameWhenFinished = false;
@@ -86,7 +88,7 @@ public class CountdownTimer : MonoBehaviour
                 StartTimer();
             }
 
-            if (timeRemaining > 0)
+            if (useTimeLimit && timeRemaining > 0)
             {
                 // 每帧减少时间
                 timeRemaining -= Time.deltaTime;
@@ -168,6 +170,7 @@ public class CountdownTimer : MonoBehaviour
 
     public void SetRemainingTime(float time)
     {
+        useTimeLimit = true; // 主动设定剩余时间，说明需要按时间结束
         timeRemaining = time;
         UpdateTimerDisplay();
     }

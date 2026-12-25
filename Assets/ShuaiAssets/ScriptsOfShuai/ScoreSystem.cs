@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using TMPro;
 using UnityEngine.SceneManagement;
@@ -10,6 +11,11 @@ public class ScoreSystem : MonoBehaviour
     [Header("Score Settings")]
     [SerializeField] private string scorePrefix = "Score: ";
     [SerializeField] private int maxScore = 20; // 达到这个分数时游戏结束
+
+    [Header("Celebration Settings")]
+    [SerializeField] private GameObject celebrationPrefab; // 达成目标时在玩家面前撒的彩纸，可留空
+    [SerializeField] private float celebrationTime = 0f; // 弹出结算前的庆祝时长（秒）
+    private bool isFinished = false;
 
     [Header("Audio Settings")]
     [SerializeField] private AudioSource scoreAudioSource; // 音频源组件
@@ -74,12 +80,34 @@ public class ScoreSystem : MonoBehaviour
 
     void Update()
     {
-        if (currentScore >= maxScore)
+        if (currentScore >= maxScore && !isFinished)
         {
-            Debug.Log("达到最高分数，游戏结束！");
-            if (GameStateCenter.Instance != null)
-                GameStateCenter.Instance.SetGameState(GameState.GameOver);
+            isFinished = true;
+            StartCoroutine(CelebrateThenEnd());
         }
+    }
+
+    private IEnumerator CelebrateThenEnd()
+    {
+        const int bursts = 3;
+        canAddScore = false; // 庆祝期间不再计分
+        for (int i = 0; i < bursts && celebrationTime > 0f; i++)
+        {
+            Transform head = Camera.main != null ? Camera.main.transform : null;
+            if (celebrationPrefab != null && head != null)
+            {
+                // 只取水平朝向，低头时彩纸也不会落到脚下
+                Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, forward) * (i - 1) * 0.5f;
+                Instantiate(celebrationPrefab, head.position + forward * 1.1f + side + Vector3.up * 0.4f, celebrationPrefab.transform.rotation);
+            }
+            PlayScoreSound();
+            yield return new WaitForSeconds(celebrationTime / bursts);
+        }
+
+        Debug.Log("达到最高分数，游戏结束！");
+        if (GameStateCenter.Instance != null)
+            GameStateCenter.Instance.SetGameState(GameState.GameOver);
     }
 
     // 供外部调用的加分方法
@@ -159,5 +187,6 @@ public class ScoreSystem : MonoBehaviour
     {
         currentScore = 0;
         canAddScore = true;
+        isFinished = false;
     }
 }
