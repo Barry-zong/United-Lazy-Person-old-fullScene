@@ -225,7 +225,9 @@ public class ExhibitionFlow : MonoBehaviour
     {
         wornWatch = null;
         if (watchModel == null) return;
-        wornWatch = ExhibitionWatch.Create(leftWrist, watchModel, watchBody, watchScreen, watchFont).transform;
+        ExhibitionWatch worn = ExhibitionWatch.Create(leftWrist, watchModel, watchBody, watchScreen, watchFont);
+        worn.followPanel = true;
+        wornWatch = worn.transform;
         wornWatch.localRotation = watch.localRotation * Quaternion.Euler(0f, -90f, 0f); // 文字朝向和原手表一致
         wornWatch.localScale = Vector3.one * (rig.lossyScale.x / leftWrist.lossyScale.x * WornSize);
     }
